@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3ZuqbJSQK5WRb+v5tGEcCtedSq9SYXmxbXSusPwPYLg='; style-src 'unsafe-inline'; frame-src https://script.google.com; img-src data:; base-uri 'none'; form-action 'none'">
+<!-- Troque o endereço abaixo pela URL /exec do aplicativo da Web (a mesma do URL_APP). Não é preciso recalcular o hash do script. -->
+<meta name="secap-okr-sistema" content="https://script.google.com/macros/s/AKfycbxvPb3M1bgASFla9NIeD6Qe-c8TnY1OYdHOekx2aSaGm9a2dB_eMaS0GlwFjV3V1zmKSw/exec">
+<title>Sistema de Gestão de OKRs · SECAP · Prefeitura de Goiânia</title>
+<!--
+  Página de entrada do Sistema de Gestão de OKRs da SECAP — mesmo modelo da
+  página de entrada do Sistema de Solicitações de Modernização (v4.4):
+   - abre o sistema pelo endereço limpo, num quadro sem as contas Google do
+     navegador (credentialless), evitando o erro "/macros/u/N/";
+   - repassa ao sistema o retorno do "Entrar com conta Google" (#id_token) e os
+     links dos e-mails (?confirmar= / ?redefinir=), apagando-os da barra de endereços;
+   - guarda a sessão desta aba (sessionStorage) para que recarregar a página não
+     peça novo login. Só conversa com o quadro do sistema (origem do Google).
+  Publique em um endereço https (por exemplo, GitHub Pages) e registre esse
+  endereço na propriedade URL_ENTRADA do projeto Apps Script.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #E1E5E7; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .aviso { font: 16px/1.5 Poppins, Arial, sans-serif; color: #2A454A; padding: 24px; max-width: 40em; }
+</style>
+</head>
+<body>
+<noscript><p class="aviso">Ative o JavaScript para usar o Sistema de Gestão de OKRs da SECAP.</p></noscript>
+<script>
+(function () {
+  'use strict';
+  var meta = document.querySelector('meta[name="secap-okr-sistema"]');
+  var SISTEMA = meta ? String(meta.getAttribute('content') || '') : '';
+  var ORIGEM_SISTEMA = /^https:\/\/n-[a-z0-9-]+-script\.googleusercontent\.com$/;
+  var CHAVE = 'secap_okr_sessao_portal';
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/.test(SISTEMA)) {
+    var p = document.createElement('p'); p.className = 'aviso';
+    p.textContent = 'Página de entrada ainda não configurada: informe a URL /exec do sistema na marcação "secap-okr-sistema".';
+    document.body.appendChild(p); return;
+  }
+  function guardar(t) { try { if (t) sessionStorage.setItem(CHAVE, t); else sessionStorage.removeItem(CHAVE); } catch (e) { /* sem armazenamento */ } }
+  function lerGuardada() { try { return sessionStorage.getItem(CHAVE) || ''; } catch (e) { return ''; } }
+
+  /* Parâmetros aceitos, repassados ao sistema; todo o resto é ignorado */
+  var params = [];
+  function aceitar(nome, valor, padrao) { if (valor && padrao.test(valor)) params.push(nome + '=' + encodeURIComponent(valor)); }
+  var hash = new URLSearchParams(String(location.hash || '').replace(/^#/, ''));
+  var busca = new URLSearchParams(location.search || '');
+  aceitar('id_token', hash.get('id_token'), /^[A-Za-z0-9._-]{100,8192}$/);
+  aceitar('error', hash.get('error') || busca.get('error'), /^[a-z_]{1,60}$/);
+  aceitar('confirmar', busca.get('confirmar'), /^[0-9a-f]{64}$/);
+  aceitar('redefinir', busca.get('redefinir'), /^[0-9a-f]{64}$/);
+  if (location.hash || location.search) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignora */ } }
+  if (hash.get('id_token') || params.length) guardar('');
+
+  var quadro = document.createElement('iframe');
+  quadro.title = 'Sistema de Gestão de OKRs da SECAP';
+  quadro.setAttribute('credentialless', '');
+  quadro.setAttribute('referrerpolicy', 'no-referrer');
+  quadro.setAttribute('allow', 'clipboard-write');
+  quadro.src = SISTEMA + (params.length ? '?' + params.join('&') : '');
+  document.body.appendChild(quadro);
+  try { quadro.focus(); } catch (e) { /* ignora */ }
+
+  window.addEventListener('message', function (ev) {
+    if (!ORIGEM_SISTEMA.test(ev.origin) || !ev.data || typeof ev.data !== 'object') return;
+    if (ev.data.tipo === 'secap-okr-sessao') {
+      var t = String(ev.data.token || '');
+      guardar(/^[0-9a-f]{64}$/.test(t) ? t : '');
+    } else if (ev.data.tipo === 'secap-okr-pedir-sessao' && ev.source) {
+      ev.source.postMessage({ tipo: 'secap-okr-sessao-guardada', token: lerGuardada() }, ev.origin);
+    }
+  });
+})();
+</script>
+</body>
+</html>
