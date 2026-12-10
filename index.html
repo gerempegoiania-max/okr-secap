@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3ZuqbJSQK5WRb+v5tGEcCtedSq9SYXmxbXSusPwPYLg='; style-src 'unsafe-inline'; frame-src https://script.google.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PCCa8nZ6MxFlD8Mt2GO81Oe0ieBsFANQAXRa2kR3Qsc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src https://script.google.com; img-src data:; base-uri 'none'; form-action 'none'">
 <!-- Troque o endereço abaixo pela URL /exec do aplicativo da Web (a mesma do URL_APP). Não é preciso recalcular o hash do script. -->
 <meta name="secap-okr-sistema" content="https://script.google.com/macros/s/AKfycbxvPb3M1bgASFla9NIeD6Qe-c8TnY1OYdHOekx2aSaGm9a2dB_eMaS0GlwFjV3V1zmKSw/exec">
 <title>Sistema de Gestão de OKRs · SECAP · Prefeitura de Goiânia</title>
@@ -20,17 +20,446 @@
   Publique em um endereço https (por exemplo, GitHub Pages) e registre esse
   endereço na propriedade URL_ENTRADA do projeto Apps Script.
 -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   html, body { margin: 0; height: 100%; background: #E1E5E7; }
   iframe { display: block; width: 100%; height: 100%; border: 0; }
   .aviso { font: 16px/1.5 Poppins, Arial, sans-serif; color: #2A454A; padding: 24px; max-width: 40em; }
+/* Tela de carregamento exibida ao entrar no portal (mesma identidade da tela de login). */
+.secap-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 24px 16px;
+  background: #032f43;
+  color: #fff;
+  font-family: Poppins, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  opacity: 1;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+.secap-loading[hidden] {
+  display: none;
+}
+.secap-loading.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Faixa institucional no topo */
+.secap-loading::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: linear-gradient(90deg, #003856 0 25%, #f37021 25% 50%, #268c48 50% 75%, #fff200 75% 100%);
+  z-index: 2;
+}
+
+/* Arcos laranja, como no painel da tela de login */
+.secap-loading .sl-arc {
+  position: absolute;
+  border: 20px solid #ff751b;
+  border-radius: 50%;
+  box-shadow: 0 0 0 18px #032f43, 0 0 0 34px #ee6b193d, 0 0 0 52px #032f43, 0 0 0 68px #ee6b1924;
+  z-index: -1;
+  pointer-events: none;
+}
+.secap-loading .sl-arc.a1 {
+  width: 340px;
+  height: 340px;
+  right: -200px;
+  top: -190px;
+  animation: sl-drift 9s ease-in-out infinite alternate;
+}
+.secap-loading .sl-arc.a2 {
+  width: 430px;
+  height: 430px;
+  left: -280px;
+  bottom: -290px;
+  animation: sl-drift 11s ease-in-out infinite alternate-reverse;
+}
+
+.secap-loading .sl-card {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 22px;
+}
+.secap-loading .sl-logo {
+  width: 168px;
+  max-width: 60vw;
+  height: auto;
+}
+
+/* Anel giratório com as cores do sistema */
+.secap-loading .sl-ring {
+  position: relative;
+  width: 76px;
+  height: 76px;
+}
+.secap-loading .sl-ring::before,
+.secap-loading .sl-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.secap-loading .sl-ring::before {
+  border: 6px solid rgba(255, 255, 255, 0.12);
+}
+.secap-loading .sl-ring::after {
+  border: 6px solid transparent;
+  border-top-color: #f37021;
+  border-right-color: #fff200;
+  animation: sl-spin 0.95s linear infinite;
+}
+.secap-loading .sl-ring span {
+  position: absolute;
+  inset: 17px;
+  border-radius: 50%;
+  border: 4px solid transparent;
+  border-bottom-color: #268c48;
+  border-left-color: #00a3d7;
+  animation: sl-spin 1.4s linear infinite reverse;
+}
+
+.secap-loading .sl-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffb27a;
+}
+.secap-loading .sl-title {
+  margin: 4px 0 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff;
+}
+.secap-loading .sl-step {
+  min-height: 21px;
+  margin: 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* Barra de progresso nas quatro cores institucionais */
+.secap-loading .sl-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.secap-loading .sl-bar i {
+  display: block;
+  height: 100%;
+  width: 8%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #00a3d7, #268c48 35%, #fff200 65%, #f37021);
+  background-size: 420px 100%;
+  transition: width 0.6s ease;
+}
+
+.secap-loading .sl-foot {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+@keyframes sl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sl-drift {
+  to {
+    transform: translate(-18px, 14px) scale(1.04);
+  }
+}
+
+@media (max-width: 700px) {
+  .secap-loading .sl-arc.a1 {
+    right: -260px;
+  }
+  .secap-loading .sl-arc.a2 {
+    left: -330px;
+    bottom: -360px;
+  }
+  .secap-loading .sl-title {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .secap-loading,
+  .secap-loading .sl-bar i {
+    transition: none;
+  }
+  .secap-loading .sl-arc,
+  .secap-loading .sl-ring::after,
+  .secap-loading .sl-ring span {
+    animation-duration: 3s;
+  }
+  .secap-loading .sl-arc {
+    animation: none;
+  }
+}
+
+/* Integração ao Sistema de Gestão de OKRs (acréscimos; as regras acima são as da referência) */
+.secap-loading.is-leaving{pointer-events:none}
+.secap-loading .sl-logo{display:block}
+@media print{.secap-loading{display:none!important}}
+@media (forced-colors:active){.secap-loading .sl-bar{border:1px solid CanvasText}.secap-loading .sl-bar i{background:Highlight}}
+
+/* Ações flutuantes: "Limpar filtros" e "Voltar ao topo" (GYN UI v1.1) */
+.acoes-flutuantes{position:fixed;right:24px;bottom:24px;z-index:900;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
+.acoes-flutuantes .btn{pointer-events:auto;box-shadow:0 4px 14px rgba(0,47,71,.28);min-height:44px}
+.acoes-flutuantes .btn[hidden]{display:none}
+.acoes-flutuantes .btn svg{flex:none}
+.btn-topo{border-radius:999px;padding-left:16px;padding-right:18px}
+@media (max-width:700px){.acoes-flutuantes{right:12px;bottom:12px}.btn-topo .rot-topo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.btn-topo{width:48px;height:48px;padding:0;justify-content:center}}
+@media print{.acoes-flutuantes{display:none!important}}
+
 </style>
 </head>
 <body>
 <noscript><p class="aviso">Ative o JavaScript para usar o Sistema de Gestão de OKRs da SECAP.</p></noscript>
 <script>
+/* Tela de carregamento (loading-screen.js, inserida pelo build.py): cobre o tempo em
+   que o Google prepara o quadro do Sistema de Gestão de OKRs e acompanha as etapas
+   enviadas pelo sistema (mensagens 'secap-okr-carregamento'). */
+window.SECAPLoadingConfig = {
+  rotulo: 'SECAP · Planejamento Estratégico',
+  titulo: 'Preparando o Sistema de Gestão de OKRs',
+  logo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAW0AAAEoCAMAAACkSlDPAAAAkFBMVEVXpSthXiU0aWXj3AqhUhtKlJ2orxM0ao1hutVkNiE1ZCOhLCM+fsPUIyM/gMhCeahabEtfweJjj20+hIaGpHyNroC/wBD////////xXBkraC5mwy////////9AgcrsHCNnzfTsIyT////xYRr///8nSyP/////////8ggpWCloSxzUWBkqV1U6d7FNWjBbutedS9nCAAAAMHRSTlP//////////////////////////////wD+////qVf/////dP/S/zmO///////////uYnR7AAAY3ElEQVR42u2dCXfjqLKAsbO2e51733vIDnRnMIJW4nT+/7972sW+SenIDpwzk8ba4KNUVBWLAFxnogXF8OISWGWpSNEkkmn/PdgXiBusGPbl4QZrhn1xuNdHGxXFxeIGK4XNf1wibrBO2DXjPxeIG6wU9vXziBtl2m/l0wyw9/tnCC8O96poFwLsi8QNVgs7CjfOtNNg47KHHY6bnEtnuhrabIJ9PA6496MqR153CGfaabCPE+8A3IPvyTLtWDWyez72KRQ3G/3OTDvO9MPl8/54lHn7cE9ePs20Y/QIK5+PUgrATYWgCs+0QxIZYO+ftSTgLuxK+zx0yTpotw47qiXbcGzX4EY2nMNLQc9Cl6yJNtwf4e1Vl27Hf8Dj8cmKu/uZlGV1FnbJumjv4e3v379rwm1q/v27ob35U5Zm3J1El9WhxOcg3CukfbWB25vt9gbCH1cD7YMZN+/1yOFQwnPQ3OujfVXB18fH7fbxseZ9NdA+VCbcvWgf6tQLN8m0o2hv4ONjR/vxHoKRtgk363X1oT18BsK9OtpX8Gak/XiCtQ7f71vaNU8u4CaoQB1+WB1a4e6ONj+zTDuQ9m0r2j3tmya/3z/96XjCETcTPcjDQVAlq+4sV0d7c+pp39/XfyTaAm7RgSy7g5Xgw68V9/pobzvaQ/lE2kbcA+2SFat34ldHG1Qt7X9eX1/v71tNcpxoG3H3tJUjmXaE3u7SDfy/1pccaYu4uUJ7iF2h/k+dCB4Sy7QdNkmXKng1WoAq7lpXDCa2oLYRFGOwa9Pk67O3QePcDKJ9+1ulPeLGsIIlGb2b9teadVmZaReZttGX3A3SfQM3VzrtGncbZmVVY4I3Lk/j3rSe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',
+  logoAlt: 'Prefeitura de Goiânia – Gestão que resolve',
+  sessoes: [{ area: 'local', padrao: /^sb-.+-auth-token$/ }, { area: 'session', padrao: 'secap_okr_sessao_portal' }]
+};
+/* loading-screen.js — tela de carregamento do Sistema de Gestão de OKRs.
+ *
+ * Adaptação do componente de referência (loading-screen.js). Mantém a mesma API
+ * em window.SECAPLoading — show(message, persist), step(message, value), finish(),
+ * hide() e active() — e o mesmo comportamento padrão:
+ *   - região role="status" / aria-live="polite" para anunciar cada etapa;
+ *   - progresso que nunca retrocede dentro de uma exibição (começa em 8%);
+ *   - marca em sessionStorage ('secap-login-loading' = '1') que liga a página de
+ *     antes e a de depois de um redirecionamento de login;
+ *   - detecção de sessão salva do Supabase ('sb-<projeto>-auth-token' em localStorage);
+ *   - mensagens originais: "Abrindo sua sessão…", "Carregando o sistema…",
+ *     "Carregando o portal…" e "Tudo pronto!" (cada caso inicial começa em 15%).
+ *
+ * Diferenças em relação à referência (ver docs/INTEGRACAO-CARREGAMENTO.md):
+ *   - textos do cartão, logotipo, sessões a detectar e elemento a tornar inerte
+ *     vêm de window.SECAPLoadingConfig (sem configuração, valem os da referência);
+ *   - uma nova exibição depois de finish() recomeça a barra em 8% (antes ficava
+ *     cheia) e cancela a saída pendente (antes a saída antiga escondia a nova tela);
+ *   - enquanto visível, o conteúdo por trás fica "inert" (fora do Tab e do leitor
+ *     de tela), liberado já no início de finish();
+ *   - observar(fn) avisa cada mudança de estado (usado pela página de entrada);
+ *   - qualquer falha de DOM ou de armazenamento é absorvida: o sistema nunca deixa
+ *     de abrir por causa da tela de carregamento.
+ */
+(function (raiz) {
+  'use strict';
+
+  var PADRAO = {
+    rotulo: 'Portal de projetos',
+    titulo: 'Preparando o Conecta SECAP',
+    etapaInicial: 'Verificando suas credenciais…',
+    rodape: 'Projetos que avançam. Uma cidade que transforma.',
+    logo: 'assets/img/marca-goiania-negativa.svg',
+    logoAlt: 'Prefeitura de Goiânia',
+    /* Chaves de sessão a procurar: { area: 'local'|'session', padrao: RegExp|string } */
+    sessoes: [{ area: 'local', padrao: /^sb-.+-auth-token$/ }],
+    inerte: null,          // seletor do conteúdo a tornar inerte enquanto a tela aparece
+    exibirAoCarregar: true // mostra a tela assim que o script é lido
+  };
+  var FLAG = 'secap-login-loading';
+  var MINIMO = 8, INICIAL = 15;
+  var ESPERA_SAIDA = 250, DURACAO_SAIDA = 480;
+
+  function criar(amb) {
+    var doc = amb.document, cfg = {}, k;
+    for (k in PADRAO) cfg[k] = PADRAO[k];
+    if (amb.config) for (k in amb.config) if (amb.config[k] !== undefined) cfg[k] = amb.config[k];
+    var agendar = amb.setTimeout, cancelar = amb.clearTimeout;
+    var el = null, progresso = MINIMO, geracao = 0, timers = [], ouvintes = [];
+
+    function armazem(area) {
+      try { return area === 'session' ? amb.sessionStorage() : amb.localStorage(); } catch (e) { return null; }
+    }
+    function flag(valor) {
+      try {
+        var s = armazem('session'); if (!s) return;
+        if (valor) s.setItem(FLAG, '1'); else s.removeItem(FLAG);
+      } catch (e) { /* armazenamento indisponível: segue sem persistência */ }
+    }
+    function temFlag() {
+      try { var s = armazem('session'); return !!s && s.getItem(FLAG) === '1'; } catch (e) { return false; }
+    }
+    function temSessaoSalva() {
+      var lista = cfg.sessoes || [];
+      for (var i = 0; i < lista.length; i++) {
+        try {
+          var s = armazem(lista[i].area), p = lista[i].padrao; if (!s) continue;
+          if (typeof p === 'string') { if (s.getItem(p)) return true; continue; }
+          for (var j = 0; j < s.length; j++) if (p.test(s.key(j) || '')) return true;
+        } catch (e) { /* ignora esta área */ }
+      }
+      return false;
+    }
+    function avisar(estado) {
+      for (var i = 0; i < ouvintes.length; i++) {
+        try { ouvintes[i]({ estado: estado, mensagem: el ? texto('.sl-step') : '', progresso: progresso, persistente: temFlag() }); } catch (e) { /* um ouvinte com erro não afeta os demais */ }
+      }
+    }
+    function texto(sel) { try { var n = el.querySelector(sel); return n ? n.textContent : ''; } catch (e) { return ''; } }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function limparTimers() { for (var i = 0; i < timers.length; i++) try { cancelar(timers[i]); } catch (e) { /* ignora */ } timers = []; }
+    function inerte(ligar) {
+      if (!cfg.inerte) return;
+      try {
+        var alvo = doc.querySelector(cfg.inerte); if (!alvo) return;
+        if (ligar) { alvo.setAttribute('inert', ''); alvo.setAttribute('aria-busy', 'true'); }
+        else { alvo.removeAttribute('inert'); alvo.removeAttribute('aria-busy'); }
+      } catch (e) { /* navegador sem suporte: a camada continua cobrindo a tela */ }
+    }
+    function travarRolagem(ligar) { try { doc.documentElement.style.overflow = ligar ? 'hidden' : ''; } catch (e) { /* ignora */ } }
+
+    function build() {
+      if (el) return el;
+      try {
+        el = doc.createElement('div');
+        el.className = 'secap-loading';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        el.innerHTML =
+          '<span class="sl-arc a1" aria-hidden="true"></span>' +
+          '<span class="sl-arc a2" aria-hidden="true"></span>' +
+          '<div class="sl-card">' +
+          '<img class="sl-logo" src="' + esc(cfg.logo) + '" alt="' + esc(cfg.logoAlt) + '">' +
+          '<div class="sl-ring" aria-hidden="true"><span></span></div>' +
+          '<div><p class="sl-eyebrow">' + esc(cfg.rotulo) + '</p><h1 class="sl-title">' + esc(cfg.titulo) + '</h1></div>' +
+          '<p class="sl-step">' + esc(cfg.etapaInicial) + '</p>' +
+          '<div class="sl-bar" aria-hidden="true"><i></i></div>' +
+          '<p class="sl-foot">' + esc(cfg.rodape) + '</p>' +
+          '</div>';
+        doc.body.appendChild(el);
+      } catch (e) { el = null; }
+      return el;
+    }
+    function escreverEtapa(message) {
+      try { if (message) el.querySelector('.sl-step').textContent = message; } catch (e) { /* ignora */ }
+    }
+    function desenharProgresso() {
+      try { if (el) el.querySelector('.sl-bar i').style.width = progresso + '%'; } catch (e) { /* ignora */ }
+    }
+    function setProgress(valor) {
+      if (typeof valor !== 'number' || isNaN(valor)) return;
+      progresso = Math.max(progresso, Math.min(100, valor));
+      desenharProgresso();
+    }
+
+    var api = {
+      /* Mostra a tela; persist = true mantém a tela no recarregamento após o login. */
+      show: function (message, persist) {
+        var novaExibicao = !el || el.hidden || (el.classList && el.classList.contains('is-leaving'));
+        geracao++; limparTimers();
+        if (!build()) { if (persist) flag(true); return; }
+        if (novaExibicao) { progresso = MINIMO; desenharProgresso(); }
+        el.hidden = false;
+        try { el.classList.remove('is-leaving'); } catch (e) { /* ignora */ }
+        if (message) escreverEtapa(message);
+        if (persist) flag(true);
+        travarRolagem(true); inerte(true);
+        avisar('show');
+      },
+      step: function (message, value) {
+        if (!el) return;
+        escreverEtapa(message);
+        setProgress(value);
+        avisar('step');
+      },
+      active: function () { return !!el && !el.hidden && !(el.classList && el.classList.contains('is-leaving')); },
+      progresso: function () { return progresso; },
+      /* Some com transição suave: usado quando o sistema termina de carregar. */
+      finish: function () {
+        flag(false);
+        if (!el || el.hidden) return;
+        api.step('Tudo pronto!', 100);
+        inerte(false);
+        var minha = ++geracao; limparTimers();
+        avisar('finish');
+        timers.push(agendar(function () {
+          if (minha !== geracao) return;
+          try { el.classList.add('is-leaving'); } catch (e) { /* ignora */ }
+          travarRolagem(false);
+          timers.push(agendar(function () { if (minha !== geracao) return; el.hidden = true; }, DURACAO_SAIDA));
+        }, ESPERA_SAIDA));
+      },
+      /* Esconde na hora (ex.: senha incorreta ou erro), sem marcar como concluído. */
+      hide: function () {
+        flag(false);
+        geracao++; limparTimers();
+        if (!el) return;
+        el.hidden = true;
+        try { el.classList.remove('is-leaving'); } catch (e) { /* ignora */ }
+        travarRolagem(false); inerte(false);
+        progresso = MINIMO; desenharProgresso();
+        avisar('hide');
+      },
+      /* Ouve as mudanças de estado; devolve a função que cancela a inscrição. */
+      observar: function (fn) {
+        if (typeof fn !== 'function') return function () {};
+        ouvintes.push(fn);
+        return function () { ouvintes = ouvintes.filter(function (f) { return f !== fn; }); };
+      },
+      _interno: { FLAG: FLAG, temFlag: temFlag, temSessaoSalva: temSessaoSalva, config: cfg }
+    };
+
+    /* Logo após o login, ou ao recarregar a página (F5) com a sessão ativa, a tela
+       aparece antes de o sistema iniciar. Se a sessão não valer mais, o sistema
+       chama finish()/hide() e a tela de entrada aparece normalmente. */
+    if (cfg.exibirAoCarregar) {
+      if (temFlag()) { api.show('Abrindo sua sessão…'); setProgress(INICIAL); }
+      else if (temSessaoSalva()) { api.show('Carregando o sistema…'); setProgress(INICIAL); }
+      else { api.show('Carregando o portal…'); setProgress(INICIAL); }
+    }
+    return api;
+  }
+
+  var exportado = { criar: criar, PADRAO: PADRAO, FLAG: FLAG };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = exportado; return; }
+  if (raiz && raiz.document) {
+    try {
+      raiz.SECAPLoading = criar({
+        document: raiz.document,
+        config: raiz.SECAPLoadingConfig,
+        sessionStorage: function () { return raiz.sessionStorage; },
+        localStorage: function () { return raiz.localStorage; },
+        setTimeout: function (f, t) { return raiz.setTimeout(f, t); },
+        clearTimeout: function (id) { return raiz.clearTimeout(id); }
+      });
+    } catch (e) { /* sem a tela de carregamento, o sistema abre normalmente */ }
+  }
+})(typeof window !== 'undefined' ? window : this);
+
 (function () {
   'use strict';
+  var L = window.SECAPLoading || null;
+  function carga(metodo, args) { if (!L) return; try { L[metodo].apply(L, args || []); } catch (e) { /* segue sem a tela */ } }
+  function ativa() { try { return !!L && L.active(); } catch (e) { return false; } }
+  /* Se o sistema não responder (erro do Google, rede), a tela some e mostra o que houver. */
+  var LIMITE_MS = 60000, limite = setTimeout(function () { carga('hide'); }, LIMITE_MS);
   var meta = document.querySelector('meta[name="secap-okr-sistema"]');
   var SISTEMA = meta ? String(meta.getAttribute('content') || '') : '';
   var ORIGEM_SISTEMA = /^https:\/\/n-[a-z0-9-]+-script\.googleusercontent\.com$/;
@@ -38,6 +467,7 @@
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/.test(SISTEMA)) {
     var p = document.createElement('p'); p.className = 'aviso';
     p.textContent = 'Página de entrada ainda não configurada: informe a URL /exec do sistema na marcação "secap-okr-sistema".';
+    clearTimeout(limite); carga('hide');
     document.body.appendChild(p); return;
   }
   function guardar(t) { try { if (t) sessionStorage.setItem(CHAVE, t); else sessionStorage.removeItem(CHAVE); } catch (e) { /* sem armazenamento */ } }
@@ -71,6 +501,13 @@
       guardar(/^[0-9a-f]{64}$/.test(t) ? t : '');
     } else if (ev.data.tipo === 'secap-okr-pedir-sessao' && ev.source) {
       ev.source.postMessage({ tipo: 'secap-okr-sessao-guardada', token: lerGuardada() }, ev.origin);
+    } else if (ev.data.tipo === 'secap-okr-carregamento') {
+      var e = ev.data, msg = typeof e.mensagem === 'string' ? e.mensagem.slice(0, 120) : '', pr = Number(e.progresso);
+      if (e.estado === 'show') { if (e.persistente) carga('show', [msg, true]); return; } /* antes de ir ao Google */
+      if (!ativa()) return;                                   /* operações internas: a tela do próprio sistema basta */
+      if (e.estado === 'step') carga('step', [msg, isFinite(pr) ? pr : undefined]);
+      else if (e.estado === 'finish') { clearTimeout(limite); carga('finish'); }
+      else if (e.estado === 'hide') { clearTimeout(limite); carga('hide'); }
     }
   });
 })();
