@@ -8,6 +8,8 @@
 <!-- Troque o endereço abaixo pela URL /exec do aplicativo da Web (a mesma do URL_APP). Não é preciso recalcular o hash do script. -->
 <meta name="secap-okr-sistema" content="https://script.google.com/macros/s/AKfycbxvPb3M1bgASFla9NIeD6Qe-c8TnY1OYdHOekx2aSaGm9a2dB_eMaS0GlwFjV3V1zmKSw/exec">
 <title>Sistema de Gestão de OKRs · SECAP · Prefeitura de Goiânia</title>
+<meta name="description" content="Sistema interno de gestão de OKRs da Secretaria Municipal de Articulação Institucional e Captação (SECAP) da Prefeitura de Goiânia, mantido pela GERMPE. O acesso é processado pelo Google Apps Script (script.google.com).">
+<meta name="author" content="GERMPE/SECAP – Prefeitura de Goiânia">
 <!--
   Página de entrada do Sistema de Gestão de OKRs da SECAP — mesmo modelo da
   página de entrada do Sistema de Solicitações de Modernização (v4.4):
@@ -25,6 +27,11 @@
   html, body { margin: 0; height: 100%; background: #E1E5E7; }
   iframe { display: block; width: 100%; height: 100%; border: 0; }
   .aviso { font: 16px/1.5 Poppins, Arial, sans-serif; color: #2A454A; padding: 24px; max-width: 40em; }
+  /* Identificação do site fora do quadro do sistema: quem opera e para onde vai o acesso. */
+  body { display: flex; flex-direction: column; }
+  body > iframe { flex: 1 1 auto; height: auto; min-height: 0; }
+  .ident { flex: none; margin: 0; padding: 6px 16px; background: #002F47; color: #fff; font: 12px/1.5 Poppins, Arial, sans-serif; text-align: center; }
+  .ident a { color: #FFF200; }
 /* Tela de carregamento exibida ao entrar no portal (mesma identidade da tela de login). */
 .secap-loading {
   position: fixed;
@@ -232,6 +239,7 @@
 </style>
 </head>
 <body>
+<p class="ident">Sistema interno da SECAP – Prefeitura de Goiânia, mantido pela GERMPE (gerempe.goiania@gmail.com). O acesso é processado pelo Google Apps Script (script.google.com). · <a href="https://gerempegoiania-max.github.io/sistemas-secap/privacidade.html" target="_blank" rel="noopener">Aviso de Privacidade</a> · <a href="https://www.goiania.go.gov.br/" target="_blank" rel="noopener">Site oficial da Prefeitura</a></p>
 <noscript><p class="aviso">Ative o JavaScript para usar o Sistema de Gestão de OKRs da SECAP.</p></noscript>
 <script>
 /* Tela de carregamento (loading-screen.js, inserida pelo build.py): cobre o tempo em
